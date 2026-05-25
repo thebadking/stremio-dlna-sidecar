@@ -1,0 +1,5 @@
+.env
+DEPLOY_KEY.pub
+*.pyc
+__pycache__/
+.DS_Store

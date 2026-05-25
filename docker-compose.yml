@@ -1,0 +1,35 @@
+services:
+  stremio-dlna-organizer:
+    image: python:3.13-alpine
+    container_name: stremio-dlna-organizer
+    restart: unless-stopped
+    network_mode: host
+    depends_on:
+      - stremio-dlna
+    env_file:
+      - .env
+    environment:
+      - MINIDLNA_CONTAINER=stremio-dlna
+    volumes:
+      - ${NVME_MOUNT:-/mnt/nvme}:/mnt/nvme
+      - ./organize.py:/app/organize.py:ro
+      - ./loop.sh:/app/loop.sh:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    entrypoint: ["/bin/sh", "-c", "apk add --no-cache curl >/dev/null && exec sh /app/loop.sh"]
+
+  stremio-dlna:
+    image: giof71/minidlna:stable
+    container_name: stremio-dlna
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - .env
+    environment:
+      - MINIDLNA_DIR_V_1=/media/Series
+      - MINIDLNA_DIR_V_2=/media/Movies
+      - MINIDLNA_ENABLE_INOTIFY=NO
+      - MINIDLNA_FULL_RESCAN_MEDIA_FILES=YES
+    volumes:
+      - ${DLNA_MEDIA_ROOT:-/mnt/nvme/stremio-dlna}:/media:ro
+      - ${DLNA_STATE_DIR:-/mnt/nvme/stremio-dlna/.state}/dlna-db:/db
+      - ${DLNA_STATE_DIR:-/mnt/nvme/stremio-dlna/.state}/dlna-log:/log
